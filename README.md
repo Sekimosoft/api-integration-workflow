@@ -47,7 +47,7 @@ This demo shows a focused integration workflow: validate → transform → call 
 
 ## 3. Live demo
 
-**URL:** _(Deploy via Render — see render.yaml)_
+**URL:** _(Deploy via Render Blueprint — see [Deploy](#deploy-render) below)_
 
 Mock external APIs only — no real CRM or notification credentials.
 
@@ -283,6 +283,17 @@ Returns a demo lead payload for the UI.
 
 - `POST /mock/v1/crm/contacts` — creates CRM contact; 409 on duplicate external ref without matching idempotency key; 400 for `BLOCKED` company
 - `POST /mock/v1/notifications/send` — sends notification; 503 on first attempt when message contains `retry-demo`; 400 for `BLOCKED` company
+
+---
+
+## Deploy (Render)
+
+1. Render Dashboard → **New** → **Blueprint** → connect this repository
+2. Wait for first deploy; **copy actual issued URLs** from the dashboard (do not guess)
+3. Set backend `CORS_ORIGINS` to the frontend URL
+4. Set backend `INTERNAL_API_BASE_URL` to `http://127.0.0.1:8000`
+5. Set frontend `NEXT_PUBLIC_API_URL` to the backend URL, then **redeploy frontend** (build-time variable)
+6. Smoke test: sample lead → success with `executionId`
 
 ---
 
