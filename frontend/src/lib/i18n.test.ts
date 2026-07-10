@@ -7,8 +7,9 @@ import {
   labelStep,
   SAMPLE_PAYLOAD_EN,
   SAMPLE_PAYLOAD_JA,
+  translateStepDetail,
 } from "./i18n";
-import { isValidEmail } from "./api";
+import { formatApiError, isValidEmail } from "./api";
 
 describe("i18n", () => {
   it("defaults to English locale constant", () => {
@@ -36,6 +37,17 @@ describe("i18n", () => {
     expect(labelStatus("en", "retryable_failure")).toBe("Retryable failure");
     expect(labelStatus("ja", "permanent_failure")).toBe("恒久的な失敗");
   });
+
+  it("translates step detail strings for Japanese UI", () => {
+    expect(translateStepDetail("ja", "Input validated.")).toBe("入力を検証しました。");
+    expect(translateStepDetail("ja", "Lead transformed to CRM format.")).toBe(
+      "リードをCRM形式に変換しました。"
+    );
+    expect(translateStepDetail("ja", "CRM contact created: crm-abc.")).toBe(
+      "CRMコンタクトを作成しました: crm-abc。"
+    );
+    expect(translateStepDetail("en", "Input validated.")).toBe("Input validated.");
+  });
 });
 
 describe("api helpers", () => {
@@ -43,5 +55,11 @@ describe("api helpers", () => {
     expect(isValidEmail("alex@demo.local")).toBe(true);
     expect(isValidEmail("bad-email")).toBe(false);
     expect(isValidEmail("")).toBe(false);
+  });
+
+  it("maps network failures to localized connection message", () => {
+    const err = new TypeError("Failed to fetch");
+    expect(formatApiError(err, "en")).toContain("Unable to connect");
+    expect(formatApiError(err, "ja")).toContain("デモAPIに接続できませんでした");
   });
 });

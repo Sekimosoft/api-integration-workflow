@@ -31,6 +31,7 @@ export type Messages = {
   auditLog: string;
   footer: string;
   errUnexpected: string;
+  errApiConnection: string;
   errEmpty: string;
   errInvalidEmail: string;
   errScoreRange: string;
@@ -78,6 +79,8 @@ const en: Messages = {
   footer:
     "Fictional demo data only. Mock external APIs — no real API keys. EN / JP UI toggle in header.",
   errUnexpected: "Workflow request failed. Please try again.",
+  errApiConnection:
+    "Unable to connect to the demo API. Please try again after the service starts.",
   errEmpty: "Please fill in all required fields.",
   errInvalidEmail: "Please enter a valid email address.",
   errScoreRange: "Qualification score must be between 0 and 100.",
@@ -125,6 +128,8 @@ const ja: Messages = {
   footer:
     "架空のデモデータのみ。モック外部API — 実APIキー不要。ヘッダーで EN / JP 切替。",
   errUnexpected: "ワークフローリクエストに失敗しました。もう一度お試しください。",
+  errApiConnection:
+    "デモAPIに接続できませんでした。サービス起動後に、もう一度お試しください。",
   errEmpty: "必須項目を入力してください。",
   errInvalidEmail: "有効なメールアドレスを入力してください。",
   errScoreRange: "適格スコアは0〜100の範囲で指定してください。",
@@ -187,4 +192,52 @@ export const SAMPLE_PAYLOAD_JA = {
 
 export function getSamplePayload(locale: Locale) {
   return locale === "ja" ? SAMPLE_PAYLOAD_JA : SAMPLE_PAYLOAD_EN;
+}
+
+const STEP_DETAIL_EXACT_JA: Record<string, string> = {
+  "Input validated.": "入力を検証しました。",
+  "Validation failed.": "検証に失敗しました。",
+  "Lead transformed to CRM format.": "リードをCRM形式に変換しました。",
+  "CRM result transformed to notification.": "CRM結果を通知形式に変換しました。",
+  "Company is blocked from CRM import.": "この会社はCRM取り込みがブロックされています。",
+  "Notifications blocked for this company.": "この会社への通知はブロックされています。",
+  "Notification service temporarily unavailable.": "通知サービスが一時的に利用できません。",
+  "External service request timed out.": "外部サービスへのリクエストがタイムアウトしました。",
+  "External service is unavailable.": "外部サービスが利用できません。",
+  "External service request failed.": "外部サービスへのリクエストに失敗しました。",
+  "Duplicate external reference without matching idempotency key.":
+    "冪等性キーが一致しない重複参照です。",
+};
+
+const STEP_DETAIL_PATTERNS_JA: Array<{ pattern: RegExp; replace: (match: RegExpMatchArray) => string }> =
+  [
+    {
+      pattern: /^CRM contact created: (.+)\.$/,
+      replace: (m) => `CRMコンタクトを作成しました: ${m[1]}。`,
+    },
+    {
+      pattern: /^Notification sent: (.+)\.$/,
+      replace: (m) => `通知を送信しました: ${m[1]}。`,
+    },
+    {
+      pattern: /^External service returned status (\d+)\.$/,
+      replace: (m) => `外部サービスがステータス ${m[1]} を返しました。`,
+    },
+  ];
+
+/** UI-only translation for backend step detail strings. Audit JSON stays English. */
+export function translateStepDetail(locale: Locale, detail: string): string {
+  if (locale === "en") return detail;
+  if (STEP_DETAIL_EXACT_JA[detail]) return STEP_DETAIL_EXACT_JA[detail];
+  for (const { pattern, replace } of STEP_DETAIL_PATTERNS_JA) {
+    const match = detail.match(pattern);
+    if (match) return replace(match);
+  }
+  return detail;
+}
+
+/** UI-only translation for top-level workflow error messages. */
+export function translateResponseError(locale: Locale, error: string): string {
+  if (locale === "en") return error;
+  return translateStepDetail(locale, error);
 }

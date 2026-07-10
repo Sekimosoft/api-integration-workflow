@@ -4,7 +4,7 @@
 
 A portfolio demo by [Sekimosoft](https://sekimosoft.com) from the BizDXAI platform.
 
-**Status:** v1.0.0 — Portfolio build, CI ready, mock APIs only  
+**Status:** v1.0.1 — Live demo active, mock APIs only  
 **Repository:** https://github.com/Sekimosoft/api-integration-workflow  
 **Languages:** EN / JP toggle (default EN) — No real API keys required
 
@@ -47,9 +47,21 @@ This demo shows a focused integration workflow: validate → transform → call 
 
 ## 3. Live demo
 
-**URL:** _(Deploy via Render Blueprint — see [Deploy](#deploy-render) below)_
+**URL:** https://api-integration-workflow-web.onrender.com  
+**API:** https://api-integration-workflow-api.onrender.com (health check only — not for client materials)
 
 Mock external APIs only — no real CRM or notification credentials.
+
+**Try these scenarios on the live demo:**
+
+| Scenario | How to trigger | Expected outcome |
+|---|---|---|
+| Success | Load sample → Execute workflow | `success`, full step timeline, CRM + notification IDs |
+| Retry | Add `retry-demo` in notes | `send_notification` completes after retry (`attemptCount` ≥ 2) |
+| Permanent failure | Set company to `BLOCKED` | `permanent_failure`, CRM step fails with blocked message |
+| Idempotency | Run twice with the same idempotency key | Second response: `duplicate: true`, same `executionId` |
+
+Network errors show a friendly message — raw `Failed to fetch` is never shown in the UI.
 
 **Run locally:**
 
@@ -69,9 +81,17 @@ Open http://localhost:3000
 
 Sample data only — no real customer information. Toggle **EN / JP** in the header.
 
-| English | Japanese |
-|---|---|
-| _(Add via `node scripts/capture-screenshots.mjs`)_ | _(Add via screenshot script)_ |
+| English success | Japanese success | Duplicate / idempotency |
+|---|---|---|
+| ![EN workflow](./docs/screenshots/screenshot-en.png) | ![JP workflow](./docs/screenshots/screenshot-ja.png) | ![Duplicate result](./docs/screenshots/screenshot-en-duplicate.png) |
+
+Regenerate from the live demo:
+
+```bash
+npm install -D playwright
+npx playwright install chromium
+node scripts/capture-screenshots.mjs
+```
 
 ---
 
@@ -83,8 +103,9 @@ Sample data only — no real customer information. Toggle **EN / JP** in the hea
 4. Deterministic validation runs on the lead payload.
 5. Lead is transformed to CRM format and sent via **httpx** to `/mock/v1/crm/contacts`.
 6. CRM response is transformed to notification format and sent to `/mock/v1/notifications/send`.
-7. Retryable 503 responses are retried (max 2 retries) by the HTTP client.
+7. Retryable 503 responses are retried (max 2 retries) by the HTTP client — demo via `retry-demo` in notes.
 8. Structured response with step audit log is returned to the UI.
+9. Duplicate idempotency keys return the cached result without re-running downstream calls.
 
 Errors are sanitized — no stack traces reach the client.
 
@@ -290,10 +311,12 @@ Returns a demo lead payload for the UI.
 
 1. Render Dashboard → **New** → **Blueprint** → connect this repository
 2. Wait for first deploy; **copy actual issued URLs** from the dashboard (do not guess)
-3. Set backend `CORS_ORIGINS` to the frontend URL
-4. Set backend `INTERNAL_API_BASE_URL` to `http://127.0.0.1:8000`
+3. Set backend `CORS_ORIGINS` to the frontend URL (e.g. `https://api-integration-workflow-web.onrender.com`)
+4. Set backend `INTERNAL_API_BASE_URL` to the backend’s own URL (confirmed live) or `http://127.0.0.1:8000` for same-container mock calls
 5. Set frontend `NEXT_PUBLIC_API_URL` to the backend URL, then **redeploy frontend** (build-time variable)
-6. Smoke test: sample lead → success with `executionId`
+6. Smoke test: sample lead → success; retry (`retry-demo`); `BLOCKED`; duplicate idempotency key
+
+Full checklist: [docs/handover/project-03-render-deploy.md](../docs/handover/project-03-render-deploy.md) (portfolio workspace)
 
 ---
 

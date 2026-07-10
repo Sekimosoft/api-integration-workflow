@@ -1,5 +1,6 @@
 import type { LeadHandoffRequest, LeadHandoffResponse, SamplePayloadResponse } from "@/types";
-import type { Locale } from "@/lib/i18n";
+import type { Locale, Messages } from "@/lib/i18n";
+import { getMessages } from "@/lib/i18n";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -10,36 +11,63 @@ export class ApiError extends Error {
   }
 }
 
-export async function fetchSamplePayload(): Promise<SamplePayloadResponse> {
-  const response = await fetch(`${API_BASE}/api/v1/sample-payload`);
-  if (!response.ok) {
-    throw new ApiError("Failed to load sample payload.", response.status);
+function isNetworkFailure(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  return (
+    err instanceof TypeError ||
+    /failed to fetch|networkerror|load failed/i.test(err.message)
+  );
+}
+
+export function formatApiError(err: unknown, locale: Locale, t?: Messages): string {
+  const messages = t ?? getMessages(locale);
+  if (err instanceof ApiError) return err.message;
+  if (isNetworkFailure(err)) return messages.errApiConnection;
+  if (err instanceof Error) return err.message || messages.errUnexpected;
+  return messages.errUnexpected;
+}
+
+export async function fetchSamplePayload(locale: Locale = "en"): Promise<SamplePayloadResponse> {
+  try {
+    const response = await fetch(`${API_BASE}/api/v1/sample-payload`);
+    if (!response.ok) {
+      throw new ApiError(getMessages(locale).errUnexpected, response.status);
+    }
+    return response.json();
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+    throw new ApiError(formatApiError(err, locale));
   }
-  return response.json();
 }
 
 export async function executeLeadHandoff(
   payload: LeadHandoffRequest,
   locale: Locale = "en"
 ): Promise<LeadHandoffResponse> {
-  const response = await fetch(`${API_BASE}/api/v1/workflows/lead-handoff`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ ...payload, locale }),
-  });
+  const t = getMessages(locale);
+  try {
+    const response = await fetch(`${API_BASE}/api/v1/workflows/lead-handoff`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...payload, locale }),
+    });
 
-  if (!response.ok) {
-    let detail = "Workflow request failed.";
-    try {
-      const data = await response.json();
-      if (typeof data.detail === "string") detail = data.detail;
-    } catch {
-      detail = await response.text().catch(() => detail);
+    if (!response.ok) {
+      let detail = t.errUnexpected;
+      try {
+        const data = await response.json();
+        if (typeof data.detail === "string") detail = data.detail;
+      } catch {
+        detail = await response.text().catch(() => detail);
+      }
+      throw new ApiError(detail, response.status);
     }
-    throw new ApiError(detail, response.status);
-  }
 
-  return response.json();
+    return response.json();
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+    throw new ApiError(formatApiError(err, locale, t));
+  }
 }
 
 export function getApiBaseUrl(): string {

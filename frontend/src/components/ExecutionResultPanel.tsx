@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { getMessages, labelStatus, labelStep } from "@/lib/i18n";
+import { getMessages, labelStatus, labelStep, translateResponseError, translateStepDetail } from "@/lib/i18n";
 import { useLocale } from "@/lib/locale-context";
 import { colors, statusColor, wrapText, buttonSecondary } from "@/lib/theme";
 import type { LeadHandoffResponse, WorkflowStep } from "@/types";
@@ -71,7 +71,7 @@ export function ExecutionResultPanel({ response }: Props) {
 
       {response.error && (
         <p style={{ margin: 0, color: colors.danger, fontSize: "0.875rem", ...wrapText }}>
-          {response.error}
+          {translateResponseError(locale, response.error)}
         </p>
       )}
 
@@ -173,7 +173,7 @@ function StepRow({ step, index }: { step: WorkflowStep; index: number }) {
           {labelStep(locale, step.name)}
         </p>
         <p style={{ margin: 0, color: colors.muted, fontSize: "0.8125rem", ...wrapText }}>
-          {step.detail}
+          {translateStepDetail(locale, step.detail)}
         </p>
       </div>
       <span style={{ color: colors.muted, fontSize: "0.75rem", whiteSpace: "nowrap" }}>

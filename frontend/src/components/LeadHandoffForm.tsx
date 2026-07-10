@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { executeLeadHandoff, fetchSamplePayload, isValidEmail } from "@/lib/api";
+import { executeLeadHandoff, fetchSamplePayload, formatApiError, isValidEmail } from "@/lib/api";
 import { getMessages, getSamplePayload } from "@/lib/i18n";
 import { useLocale } from "@/lib/locale-context";
 import {
@@ -50,7 +50,7 @@ export function LeadHandoffForm({ onResult, onError, onLoading }: Props) {
   async function handleLoadSample() {
     setValidationError("");
     try {
-      const remote = await fetchSamplePayload();
+      const remote = await fetchSamplePayload(locale);
       setForm({ ...remote.payload, notes: remote.payload.notes ?? "" });
     } catch {
       setForm(getSamplePayload(locale));
@@ -73,7 +73,7 @@ export function LeadHandoffForm({ onResult, onError, onLoading }: Props) {
       const result = await executeLeadHandoff(form, locale);
       onResult(result);
     } catch (err) {
-      onError(err instanceof Error ? err.message : t.errUnexpected);
+      onError(formatApiError(err, locale, t));
     } finally {
       onLoading(false);
     }
