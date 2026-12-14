@@ -48,12 +48,18 @@ export function LeadHandoffForm({ onResult, onError, onLoading }: Props) {
   }
 
   async function handleLoadSample() {
+    const id = crypto.randomUUID();
+    const identity = { idempotencyKey: "demo-" + id, email: "alex+" + id + "@example.invalid" };
+    onLoading(true);
+    onError("");
     setValidationError("");
     try {
       const remote = await fetchSamplePayload(locale);
-      setForm({ ...remote.payload, notes: remote.payload.notes ?? "" });
+      setForm({ ...remote.payload, ...identity, notes: remote.payload.notes ?? "" });
     } catch {
-      setForm(getSamplePayload(locale));
+      setForm({ ...getSamplePayload(locale), ...identity });
+    } finally {
+      onLoading(false);
     }
   }
 

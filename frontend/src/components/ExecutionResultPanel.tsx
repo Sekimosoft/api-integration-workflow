@@ -142,7 +142,7 @@ function StepRow({ step, index }: { step: WorkflowStep; index: number }) {
     <li
       style={{
         display: "grid",
-        gridTemplateColumns: "auto 1fr auto",
+        gridTemplateColumns: "auto minmax(0, 1fr) auto",
         gap: "0.75rem",
         alignItems: "start",
         padding: "0.75rem",

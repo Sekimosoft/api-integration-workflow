@@ -1,5 +1,15 @@
 # API Integration Workflow
 
+### English walkthrough
+
+[Open the sample](https://api-integration-workflow-web.onrender.com/) · Mock CRM and notifications · No external delivery.
+
+1. Load a fresh sample.
+2. Execute the workflow and inspect each step.
+3. Execute again to see a duplicate. Load a new sample for a new run.
+
+Use fictional data only. On a cold start, wait for the service to wake up and retry once. No sign-up required. For retry-demo and BLOCKED, load a fresh sample for each case. Both the demo key and synthetic email change on load.
+
 **Connect systems safely — validate, transform, integrate, and audit every qualified lead handoff.**
 
 A portfolio demo by [Sekimosoft](https://sekimosoft.com) from the BizDXAI platform.

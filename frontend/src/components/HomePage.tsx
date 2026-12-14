@@ -49,15 +49,25 @@ export function HomePage() {
             {t.description}
           </p>
         </header>
+        {locale === "en" && (
+          <aside className="demoGuide" aria-label="Sample instructions">
+            <strong>Mock CRM and notifications · No external delivery.</strong>
+            <p>Try it in 3 steps · No sign-up required</p>
+            <ol><li>Load a fresh sample.</li><li>Execute the workflow and inspect each step.</li><li>Execute again to see a duplicate. Load a new sample for a new run.</li></ol>
+            <div role="status">{loading ? "Working… The sample service may take a minute to start." : error ? "If the service is starting, wait a moment and retry." : "Use fictional data only."}</div>
+          </aside>
+        )}
 
         <div style={{ display: "grid", gap: "1.5rem", minWidth: 0, maxWidth: "100%" }}>
           <section style={layout.card}>
             <h2 style={{ margin: "0 0 1rem", fontSize: "1.125rem" }}>{t.sectionInput}</h2>
+            <fieldset disabled={loading} style={{ margin: 0, padding: 0, border: 0, minWidth: 0 }}>
             <LeadHandoffForm
               onResult={setResponse}
               onError={setError}
-              onLoading={setLoading}
+              onLoading={(busy) => { if (busy) setResponse(null); setLoading(busy); }}
             />
+            </fieldset>
             {loading && (
               <p style={{ color: colors.muted, marginTop: "1rem", marginBottom: 0 }}>
                 {t.executing}
@@ -75,6 +85,14 @@ export function HomePage() {
           )}
         </div>
 
+        {locale === "en" && (
+          <nav className="demoLinks" aria-label="Project resources">
+            <span>Technology Stack · Next.js, TypeScript, Python, FastAPI</span>
+            <a href="https://github.com/Sekimosoft/api-integration-workflow">GitHub</a>
+            <a href="https://sekimosoft.com/">Back to Sekimosoft</a>
+            <a href="https://sekimosoft.com/contact">Discuss Your Project</a>
+          </nav>
+        )}
         <footer style={{ marginTop: "2.5rem", color: colors.muted, fontSize: "0.875rem" }}>
           {t.footer}
         </footer>
