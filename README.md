@@ -1,5 +1,9 @@
 # API Integration Workflow
 
+## V2 · API Integration Workflow
+
+Map lead fields, preview the output, then run the workflow. Choose a timeout to practice retrying a failed delivery. No external requests are sent by the mapping engine. Use fictional records only. This workspace runs in the browser and persists in localStorage across normal restarts. Tabs must reload after a conflicting edit. Clearing site data removes local records. No account, cross-device sync or shared storage. Export before restoring samples. All rates and timings are calculated from local operations. The separate API walkthrough retains the existing backend and Japanese interface.
+
 ### English walkthrough
 
 [Open the sample](https://api-integration-workflow-web.onrender.com/) · Mock CRM and notifications · No external delivery.

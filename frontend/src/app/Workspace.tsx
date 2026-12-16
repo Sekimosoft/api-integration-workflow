@@ -1,0 +1,315 @@
+"use client";
+import { useState } from "react";
+import { Field, Metrics, Exports, useStore, pretty, id, pct } from "./kit";
+import { execute, transform, type Flow, type Run } from "./engine";
+const sample = pretty({
+  name: " Willow Labs ",
+  email: "TEAM@example.invalid",
+  amount: "2400",
+});
+function seed() {
+  const flow: Flow = {
+    id: id(),
+    name: "Qualified lead → CRM",
+    maps: [
+      { from: "name", to: "company", rule: "Trim" },
+      { from: "email", to: "contact", rule: "Email" },
+      { from: "amount", to: "value", rule: "Number" },
+    ],
+  };
+  return {
+    flows: [flow],
+    runs: [
+      execute(flow, sample, "demo-02", [], true),
+      execute(flow, sample, "demo-01", [], false),
+    ] as Run[],
+  };
+}
+export default function Workspace() {
+  const { state, save, fail, panel } = useStore("integration.v2", seed);
+  const [draft, edit] = useState<Flow | null>(null),
+    [input, setInput] = useState(sample),
+    [key, setKey] = useState("demo-03"),
+    [mode, setMode] = useState("Success"),
+    [search, query] = useState(""),
+    [filter, select] = useState("All");
+  if (!state) return panel;
+  const { flows, runs } = state,
+    flow = draft ?? flows[0];
+  const rows = runs.filter(
+    (r) =>
+      (filter === "All" || r.status === filter) &&
+      pretty(r).toLowerCase().includes(search.toLowerCase()),
+  );
+  const good = rows.filter((r) => r.status === "Success").length;
+  let preview = "";
+  try {
+    if (flow) preview = pretty(transform(input, flow.maps));
+  } catch (e) {
+    preview = (e as Error).message;
+  }
+  function run(r?: Run) {
+    try {
+      const f = r
+        ? flows.find((x) => x.id === r.flow)
+        : flows.find((x) => x.id === flow?.id);
+      if (!f || (!r && pretty(f) !== pretty(flow)))
+        throw Error("Save the workflow first");
+      const result = execute(
+        f,
+        r ? r.input : input,
+        r ? r.key : key,
+        runs,
+        !r && mode === "Notification timeout",
+        !!r,
+      );
+      if (
+        save(
+          { flows, runs: [result, ...runs] },
+          result.status + " · " + result.steps.join(" → "),
+        )
+      ) {
+        query("");
+        select("All");
+      }
+    } catch (e) {
+      fail((e as Error).message);
+    }
+  }
+  return (
+    <>
+      {panel}
+      <Metrics
+        items={{
+          "Filtered runs": rows.length,
+          "Success rate": pct(good, rows.length),
+          "Failure rate": pct(rows.length - good, rows.length),
+          "Avg. duration": rows.length
+            ? (rows.reduce((a, r) => a + r.ms, 0) / rows.length).toFixed(3) +
+              " ms"
+            : "—",
+        }}
+      />
+      <div className="grid">
+        <section>
+          <div className="pair">
+            <h2>Workflows · {flows.length}</h2>
+            <button
+              onClick={() =>
+                edit({
+                  name: "",
+                  id: id(),
+                  maps: [{ from: "", to: "", rule: "Copy" }],
+                })
+              }
+            >
+              New workflow
+            </button>
+          </div>
+          {flows.map((f) => (
+            <div className="row" key={f.id}>
+              <b>{f.name}</b>
+              <div className="bar">
+                <button onClick={() => edit(f)}>Edit</button>
+                <button
+                  className="light"
+                  onClick={() => {
+                    const copy = { ...f, id: id(), name: f.name + " copy" };
+                    if (
+                      save({ ...state, flows: [copy, ...flows] }, "Duplicated")
+                    )
+                      edit(copy);
+                  }}
+                >
+                  Duplicate
+                </button>
+                <button
+                  className="light"
+                  onClick={() => {
+                    if (
+                      confirm("Delete workflow and retain history?") &&
+                      save(
+                        { ...state, flows: flows.filter((x) => x.id !== f.id) },
+                        "Deleted",
+                      )
+                    )
+                      edit(null);
+                  }}
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+          ))}
+          {flow && (
+            <>
+              <Field
+                label="Workflow name"
+                value={flow.name}
+                set={(name) => edit({ ...flow, name })}
+              />
+              {flow.maps.map((m, i) => (
+                <div key={i} className="fields">
+                  {(["from", "to", "rule"] as const).map((k) => (
+                    <Field
+                      key={k}
+                      label={k}
+                      value={m[k]}
+                      options={
+                        k === "rule"
+                          ? [
+                              "Copy",
+                              "Trim",
+                              "Uppercase",
+                              "Lowercase",
+                              "Number",
+                              "Email",
+                            ]
+                          : undefined
+                      }
+                      set={(v) =>
+                        edit({
+                          ...flow,
+                          maps: flow.maps.map((x, j) =>
+                            i === j ? { ...x, [k]: v } : x,
+                          ),
+                        })
+                      }
+                    />
+                  ))}
+                  <button
+                    className="light"
+                    onClick={() =>
+                      edit({
+                        ...flow,
+                        maps: flow.maps.filter((_, j) => i !== j),
+                      })
+                    }
+                  >
+                    Remove field
+                  </button>
+                </div>
+              ))}
+              <div className="bar">
+                <button
+                  className="light"
+                  onClick={() =>
+                    edit({
+                      ...flow,
+                      maps: [...flow.maps, { from: "", to: "", rule: "Copy" }],
+                    })
+                  }
+                >
+                  Add mapping
+                </button>
+                <button
+                  onClick={() => {
+                    if (
+                      !flow.name.trim() ||
+                      !flow.maps.length ||
+                      flow.maps.some(
+                        (m) =>
+                          !m.from.trim() ||
+                          !m.to.trim() ||
+                          m.to.trim() !== m.to,
+                      ) ||
+                      new Set(flow.maps.map((m) => m.to)).size !==
+                        flow.maps.length
+                    )
+                      return fail("Name and valid, unique mappings required");
+                    save(
+                      {
+                        ...state,
+                        flows: [flow, ...flows.filter((f) => f.id !== flow.id)],
+                      },
+                      "Workflow saved",
+                    );
+                  }}
+                >
+                  Save workflow
+                </button>
+              </div>
+            </>
+          )}
+        </section>
+        <section>
+          <h2>Run · {flow?.name || "Select a workflow"}</h2>
+          <label>
+            JSON input
+            <textarea
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+            />
+          </label>
+          <div className="fields">
+            <Field label="Execution key" value={key} set={setKey} />
+            <Field
+              label="Mock delivery"
+              value={mode}
+              set={setMode}
+              options={["Success", "Notification timeout"]}
+            />
+          </div>
+          <b>Output preview</b>
+          <pre>{preview}</pre>
+          <div className="bar">
+            <button disabled={!flow} onClick={() => run()}>
+              Execute workflow
+            </button>
+            <button
+              className="light"
+              onClick={() => {
+                setInput(sample);
+                setKey(id());
+                setMode("Success");
+              }}
+            >
+              Load sample & new key
+            </button>
+          </div>
+          <p className="hint">
+            Retry reuses the saved input with the current mapping and a
+            responsive mock. Completed CRM steps are skipped.
+          </p>
+        </section>
+      </div>
+      <section>
+        <h2>Execution history</h2>
+        <div className="fields">
+          <Field label="Search runs" value={search} set={query} />
+          <Field
+            label="Status"
+            value={filter}
+            set={select}
+            options={["All", "Success", "Failed"]}
+          />
+        </div>
+        <Exports name="runs" rows={rows} />
+        {rows.map((r, i) => (
+          <div className="row" key={i}>
+            <div className="pair">
+              <b>
+                {r.name} · {r.key} · #{r.attempt}
+              </b>
+              <b className={r.status === "Failed" ? "bad" : "ok"}>{r.status}</b>
+            </div>
+            {r.steps.join(" → ")}
+            <details>
+              <summary>
+                {r.at} · {r.ms.toFixed(3)} ms · Payloads
+              </summary>
+              <pre>
+                {r.input} → {pretty(r.output)}
+              </pre>
+            </details>
+            {r.status === "Failed" &&
+              runs.find((x) => x.flow === r.flow && x.key === r.key) === r &&
+              flows.some((f) => f.id === r.flow) && (
+                <button onClick={() => run(r)}>Retry</button>
+              )}
+          </div>
+        ))}
+      </section>
+    </>
+  );
+}
