@@ -38,10 +38,12 @@ export default function Workspace() {
   if (!state) return panel;
   const { flows, runs } = state,
     flow = draft ?? flows[0];
+  const seedId = runs.find(r => r.key === "demo-01" && r.name === "Qualified lead → CRM")?.flow;
+  const displayName = (id:string,name:string) => id === seedId && name === "Qualified lead → CRM" ? tr(name) : name;
   const rows = runs.filter(
     (r) =>
       (filter === "All" || r.status === filter) &&
-      pretty(r).toLowerCase().includes(search.toLowerCase()),
+      (pretty(r) + " " + displayName(r.flow,r.name)).toLowerCase().includes(search.toLowerCase()),
   );
   const good = rows.filter((r) => r.status === "Success").length;
   let preview = "";
@@ -109,7 +111,7 @@ export default function Workspace() {
           </div>
           {flows.map((f) => (
             <div className="row" key={f.id}>
-              <b>{f.name}</b>
+              <b>{displayName(f.id,f.name)}</b>
               <div className="bar">
                 <button onClick={() => edit(f)}>{tr("Edit")}</button>
                 <button
@@ -229,7 +231,7 @@ export default function Workspace() {
           )}
         </section>
         <section>
-          <h2>{tr("Run ·")} {tr(flow?.name || "Select a workflow")}</h2>
+          <h2>{tr("Run ·")} {flow?.name ? displayName(flow.id,flow.name) : tr("Select a workflow")}</h2>
           <label>
             {tr("JSON input")} <textarea
               value={input}
@@ -280,7 +282,7 @@ export default function Workspace() {
           <div className="row" key={i}>
             <div className="pair">
               <b>
-                {r.name} · {r.key} · #{r.attempt}
+                {displayName(r.flow,r.name)} · {r.key} · #{r.attempt}
               </b>
               <b className={r.status === "Failed" ? "bad" : "ok"}>{tr(r.status)}</b>
             </div>
