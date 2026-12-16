@@ -1,4 +1,5 @@
 "use client";
+import {useCopy} from "@/lib/workspace-ja";
 import { useState } from "react";
 import { Field, Metrics, Exports, useStore, pretty, id, pct } from "./kit";
 import { execute, transform, type Flow, type Run } from "./engine";
@@ -26,6 +27,7 @@ function seed() {
   };
 }
 export default function Workspace() {
+  const tr=useCopy();
   const { state, save, fail, panel } = useStore("integration.v2", seed);
   const [draft, edit] = useState<Flow | null>(null),
     [input, setInput] = useState(sample),
@@ -46,7 +48,7 @@ export default function Workspace() {
   try {
     if (flow) preview = pretty(transform(input, flow.maps));
   } catch (e) {
-    preview = (e as Error).message;
+    preview = tr((e as Error).message);
   }
   function run(r?: Run) {
     try {
@@ -66,7 +68,7 @@ export default function Workspace() {
       if (
         save(
           { flows, runs: [result, ...runs] },
-          result.status + " · " + result.steps.join(" → "),
+          tr(result.status) + " · " + result.steps.map(tr).join(" → "),
         )
       ) {
         query("");
@@ -93,7 +95,7 @@ export default function Workspace() {
       <div className="grid">
         <section>
           <div className="pair">
-            <h2>Workflows · {flows.length}</h2>
+            <h2>{tr("Workflows ·")} {flows.length}</h2>
             <button
               onClick={() =>
                 edit({
@@ -103,14 +105,13 @@ export default function Workspace() {
                 })
               }
             >
-              New workflow
-            </button>
+              {tr("New workflow")} </button>
           </div>
           {flows.map((f) => (
             <div className="row" key={f.id}>
               <b>{f.name}</b>
               <div className="bar">
-                <button onClick={() => edit(f)}>Edit</button>
+                <button onClick={() => edit(f)}>{tr("Edit")}</button>
                 <button
                   className="light"
                   onClick={() => {
@@ -121,13 +122,12 @@ export default function Workspace() {
                       edit(copy);
                   }}
                 >
-                  Duplicate
-                </button>
+                  {tr("Duplicate")} </button>
                 <button
                   className="light"
                   onClick={() => {
                     if (
-                      confirm("Delete workflow and retain history?") &&
+                      confirm(tr("Delete workflow and retain history?")) &&
                       save(
                         { ...state, flows: flows.filter((x) => x.id !== f.id) },
                         "Deleted",
@@ -136,8 +136,7 @@ export default function Workspace() {
                       edit(null);
                   }}
                 >
-                  Delete
-                </button>
+                  {tr("Delete")} </button>
               </div>
             </div>
           ))}
@@ -186,8 +185,7 @@ export default function Workspace() {
                       })
                     }
                   >
-                    Remove field
-                  </button>
+                    {tr("Remove field")} </button>
                 </div>
               ))}
               <div className="bar">
@@ -200,8 +198,7 @@ export default function Workspace() {
                     })
                   }
                 >
-                  Add mapping
-                </button>
+                  {tr("Add mapping")} </button>
                 <button
                   onClick={() => {
                     if (
@@ -226,17 +223,15 @@ export default function Workspace() {
                     );
                   }}
                 >
-                  Save workflow
-                </button>
+                  {tr("Save workflow")} </button>
               </div>
             </>
           )}
         </section>
         <section>
-          <h2>Run · {flow?.name || "Select a workflow"}</h2>
+          <h2>{tr("Run ·")} {tr(flow?.name || "Select a workflow")}</h2>
           <label>
-            JSON input
-            <textarea
+            {tr("JSON input")} <textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
             />
@@ -250,12 +245,11 @@ export default function Workspace() {
               options={["Success", "Notification timeout"]}
             />
           </div>
-          <b>Output preview</b>
+          <b>{tr("Output preview")}</b>
           <pre>{preview}</pre>
           <div className="bar">
             <button disabled={!flow} onClick={() => run()}>
-              Execute workflow
-            </button>
+              {tr("Execute workflow")} </button>
             <button
               className="light"
               onClick={() => {
@@ -264,17 +258,14 @@ export default function Workspace() {
                 setMode("Success");
               }}
             >
-              Load sample & new key
-            </button>
+              {tr("Load sample & new key")} </button>
           </div>
           <p className="hint">
-            Retry reuses the saved input with the current mapping and a
-            responsive mock. Completed CRM steps are skipped.
-          </p>
+            {tr("Retry reuses the saved input with the current mapping and a responsive mock. Completed CRM steps are skipped.")} </p>
         </section>
       </div>
       <section>
-        <h2>Execution history</h2>
+        <h2>{tr("Execution history")}</h2>
         <div className="fields">
           <Field label="Search runs" value={search} set={query} />
           <Field
@@ -291,13 +282,12 @@ export default function Workspace() {
               <b>
                 {r.name} · {r.key} · #{r.attempt}
               </b>
-              <b className={r.status === "Failed" ? "bad" : "ok"}>{r.status}</b>
+              <b className={r.status === "Failed" ? "bad" : "ok"}>{tr(r.status)}</b>
             </div>
-            {r.steps.join(" → ")}
+            {r.steps.map(tr).join(" → ")}
             <details>
               <summary>
-                {r.at} · {r.ms.toFixed(3)} ms · Payloads
-              </summary>
+                {r.at} · {r.ms.toFixed(3)} {tr("ms · Payloads")} </summary>
               <pre>
                 {r.input} → {pretty(r.output)}
               </pre>
@@ -305,7 +295,7 @@ export default function Workspace() {
             {r.status === "Failed" &&
               runs.find((x) => x.flow === r.flow && x.key === r.key) === r &&
               flows.some((f) => f.id === r.flow) && (
-                <button onClick={() => run(r)}>Retry</button>
+                <button onClick={() => run(r)}>{tr("Retry")}</button>
               )}
           </div>
         ))}

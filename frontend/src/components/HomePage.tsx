@@ -1,5 +1,6 @@
 "use client";
 
+import {useCopy} from "@/lib/workspace-ja";
 import { useState } from "react";
 import { ExecutionResultPanel } from "@/components/ExecutionResultPanel";
 import { LanguageToggle } from "@/components/LanguageToggle";
@@ -10,6 +11,7 @@ import type { LeadHandoffResponse } from "@/types";
 import { colors, layout } from "@/lib/theme";
 
 export function HomePage() {
+  const tr=useCopy();
   const { locale } = useLocale();
   const t = getMessages(locale);
   const [response, setResponse] = useState<LeadHandoffResponse | null>(null);
@@ -49,12 +51,12 @@ export function HomePage() {
             {t.description}
           </p>
         </header>
-        {locale === "en" && (
-          <aside className="demoGuide" aria-label="Sample instructions">
-            <strong>Mock CRM and notifications · No external delivery.</strong>
-            <p>Try it in 3 steps · No sign-up required</p>
-            <ol><li>Load a fresh sample.</li><li>Execute the workflow and inspect each step.</li><li>Execute again to see a duplicate. Load a new sample for a new run.</li></ol>
-            <div role="status">{loading ? "Working… The sample service may take a minute to start." : error ? "If the service is starting, wait a moment and retry." : "Use fictional data only."}</div>
+        {(
+          <aside className="demoGuide" aria-label={tr("Sample instructions")}>
+            <strong>{tr("Mock CRM and notifications · No external delivery.")}</strong>
+            <p>{tr("Try it in 3 steps · No sign-up required")}</p>
+            <ol><li>{tr("Load a fresh sample.")}</li><li>{tr("Execute the workflow and inspect each step.")}</li><li>{tr("Execute again to see a duplicate. Load a new sample for a new run.")}</li></ol>
+            <div role="status">{tr(loading ? "Working… The sample service may take a minute to start." : error ? "If the service is starting, wait a moment and retry." : "Use fictional data only.")}</div>
           </aside>
         )}
 
@@ -74,7 +76,7 @@ export function HomePage() {
               </p>
             )}
             {error && (
-              <p style={{ color: colors.danger, marginTop: "1rem", marginBottom: 0 }}>{error}</p>
+              <p style={{ color: colors.danger, marginTop: "1rem", marginBottom: 0 }}>{tr(error)}</p>
             )}
           </section>
 
@@ -85,12 +87,12 @@ export function HomePage() {
           )}
         </div>
 
-        {locale === "en" && (
-          <nav className="demoLinks" aria-label="Project resources">
-            <span>Technology Stack · Next.js, TypeScript, Python, FastAPI</span>
+        {(
+          <nav className="demoLinks" aria-label={tr("Project resources")}>
+            <span>{tr("Technology Stack · Next.js, TypeScript, Python, FastAPI")}</span>
             <a href="https://github.com/Sekimosoft/api-integration-workflow">GitHub</a>
-            <a href="https://sekimosoft.com/">Back to Sekimosoft</a>
-            <a href="https://sekimosoft.com/contact/project">Discuss Your Project</a>
+            <a href={locale==="ja"?"https://sekimosoft.com/ja":"https://sekimosoft.com/"}>{tr("Back to Sekimosoft")}</a>
+            <a href={locale==="ja"?"https://sekimosoft.com/ja/contact/project":"https://sekimosoft.com/contact/project"}>{tr("Discuss Your Project")}</a>
           </nav>
         )}
         <footer style={{ marginTop: "2.5rem", color: colors.muted, fontSize: "0.875rem" }}>

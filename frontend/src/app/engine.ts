@@ -14,7 +14,7 @@ export type Run = {
   attempt: number;
 };
 export function transform(input: string, maps: Mapping[]) {
-  const raw = JSON.parse(input);
+  const raw = parseJson(input);
   if (!raw || Array.isArray(raw) || typeof raw !== "object")
     throw Error("Expected one JSON object");
   const out: Record<string, unknown> = Object.create(null);
@@ -100,4 +100,8 @@ export function execute(
     at: now(),
     attempt: prior.length + 1,
   };
+}
+
+function parseJson(value:string){
+  try {return JSON.parse(value)} catch {throw Error("Invalid JSON")}
 }
