@@ -160,6 +160,7 @@ const messages: Record<string,string> = {
   "No matching records.": "該当するデータはありません。"
 };
 export function translate(text:string):string{
+ if(text===" copy")return " の複製";
  if(text==="Invalid JSON")return "JSONの形式が正しくありません。";
   const key=text.trim().replace(/\s+/g," ");
  if(Object.prototype.hasOwnProperty.call(messages,key))return messages[key];

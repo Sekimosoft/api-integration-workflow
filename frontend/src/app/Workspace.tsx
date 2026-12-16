@@ -117,7 +117,7 @@ export default function Workspace() {
                 <button
                   className="light"
                   onClick={() => {
-                    const copy = { ...f, id: id(), name: f.name + " copy" };
+                    const copy = { ...f, id: id(), name: displayName(f.id, f.name) + tr(" copy") };
                     if (
                       save({ ...state, flows: [copy, ...flows] }, "Duplicated")
                     )
